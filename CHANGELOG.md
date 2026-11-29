@@ -46,6 +46,7 @@ Die neuen Werte erscheinen auch in den Statuskacheln, sofern die Option in der I
 
 - **Unvollständige Antworten der Konsole** (zum Beispiel während eines Updates der Network Application) führten bei Clients zu Warnungen und einem Abbruch mit `TypeError` in `strtotime()`. Clients und Geräte prüfen die Antwort jetzt und lassen eine fehlerhafte Antwort aus.
 - **Offline erst nach drei Fehlern:** Ein einzelner Fehler ändert nichts. Erst nach drei fehlgeschlagenen Abfragen in Folge wird der Client oder das Gerät als offline angezeigt. Ein Client, den die API nicht kennt (404), gilt wie bisher sofort als offline.
+- **`UNIFIGW_getClients` wieder wie in 2.2:** Ein Zwischenstand von 2.3 hatte der Funktion einen optionalen Parameter gegeben. Symcon erzeugt den Befehl aber mit allen Parametern als Pflicht, deshalb brachen Skripte mit dem Aufruf `UNIFIGW_getClients($id)` mit `ArgumentCountError` ab. Die Funktion hat wieder nur die Instanz-ID als Parameter und liefert wie bisher die verbundenen Clients. Offline-Clients erscheinen nur in der Auswahl der Client-Instanz.
 - **Gateway bleibt nicht mehr im Fehler hängen:** Eine fehlerhafte Einzelabfrage, zum Beispiel eine falsche ID in einer Instanz, setzt das Gateway nicht mehr auf „fehlerhaft“. Nach einem Verbindungsfehler wird es mit der nächsten erfolgreichen Abfrage wieder aktiv. Vorher fragten die untergeordneten Instanzen in diesem Zustand gar nicht mehr nach.
 
 ## Version 2.2 (2026-11-20)

@@ -376,7 +376,7 @@ if (empty($APIKey))
                     return serialize($jsonString);
                     break;
 				case "getClients":
-					$array = $this->getClients( (string) IPS_GetProperty( $data->InstanceID, 'ID' ) );
+					$array = $this->getClientOptions( (string) IPS_GetProperty( $data->InstanceID, 'ID' ) );
 					return serialize($array);
 					break;
                 case "getClientData":
@@ -869,7 +869,13 @@ return serialize($array);
      * connected are added; they are stored with their MAC because the official API has no ID
      * for them. $currentID keeps the stored value of the asking instance selectable.
      */
-    public function getClients( string $currentID = '' ):array {
+    public function getClients():array {
+        // Symcon generates UNIFIGW_getClients with all parameters as required; existing scripts
+        // call it with the instance ID only and expect the connected clients as before.
+        return $this->getClientOptions( '', false );
+    }
+
+    private function getClientOptions( string $currentID, bool $withOffline = true ):array {
         $site = $this->ReadPropertyString( 'Site' );
         $siteID = $this->getSiteID( $site );
         $clients = $siteID === '' ? null : $this->getAllClients( $siteID );
@@ -890,7 +896,7 @@ return serialize($array);
             $value[] = [ 'caption' => $connected[ $current ].' (MAC)', 'value' => $currentID ];
         }
         $offline = [];
-        foreach ( $this->privKnownClients() as $client ) {
+        foreach ( $withOffline ? $this->privKnownClients() : [] as $client ) {
             if ( !isset( $connected[ $client[ 'mac' ] ] ) ) {
                 $offline[] = [ 'caption' => $client[ 'name' ].' ('.$this->Translate( 'offline' ).')', 'value' => self::CLIENT_MAC_PREFIX.$client[ 'mac' ] ];
             }
