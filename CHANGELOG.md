@@ -27,7 +27,7 @@ Die offizielle API kennt nur verbundene Clients, deshalb ließen sich Clients, d
 - **Auswahl und Konfigurator:** Die Client-Auswahl und der Konfigurator zeigen zusätzlich alle bekannten, nicht verbundenen Clients, gekennzeichnet mit „(offline)“ bzw. Typ „Client-offline“.
 - **Speicherung per MAC:** Solche Clients werden mit ihrer MAC-Adresse gespeichert (`mac:aa:bb:…`), weil die offizielle API für sie keine ID kennt. Das Gateway ordnet ihnen die offizielle ID zu, sobald sie sich verbinden. Die Liste der verbundenen Clients lädt es dafür höchstens einmal pro Minute.
 - **Name und IP:** Für einen noch nie verbundenen Client kommen Name und letzte IP aus der inoffiziellen API.
-- **Bestehende Instanzen:** Instanzen mit offizieller ID bleiben unverändert. Der Konfigurator erkennt Client-Instanzen jetzt auch über die MAC-Adresse.
+- **Bestehende Instanzen:** Instanzen mit offizieller ID bleiben unverändert. Der Konfigurator ordnet eine eingerichtete Instanz ihrem Offline-Client zu, damit er nicht als neues Gerät erscheint. Dafür merkt sich das Gateway zu jedem Client, den es verbunden gesehen hat, ID und MAC-Adresse. Clients, die seit dem Update nicht verbunden waren, ordnet es über einen eindeutigen Namen zu, auch in der Form „Hostname aa:bb“.
 - Neuer Befehl `UNIFICL_GetMacAddress`.
 
 ### Umbenennung zur Abgrenzung vom Protect-Modul
@@ -40,6 +40,7 @@ Die offizielle API kennt nur verbundene Clients, deshalb ließen sich Clients, d
 Die neuen Werte erscheinen auch in den Statuskacheln, sofern die Option in der Instanz aktiv ist.
 
 - **Client:** aktueller Download und Upload sowie ein Schalter zum Blockieren. Blockieren braucht ein zweites Antippen, weil es die Verbindung des Anzeigegeräts selbst trennen kann. Ein blockierter Client wird rot als „Blockiert“ angezeigt.
+- **Aktivitätsverlauf:** Werden die Aktivitäts-Variablen eines Clients im Archiv geloggt, zeigt seine Kachel, wenn Platz ist, unten einen kleinen Graphen der letzten 6 Stunden: Download als Fläche, Upload als Linie, dazu der Höchstwert.
 - **Gerät:** Deaktivierte Ports erscheinen rot schraffiert mit eigenem Legendeneintrag. Die Port-Details zeigen zusätzlich den PoE-Modus. Ports werden in der Kachel bewusst nicht geschaltet, dafür gibt es die Variablen.
 
 ### Fehlerbehebungen

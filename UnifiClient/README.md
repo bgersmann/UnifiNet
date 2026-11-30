@@ -75,7 +75,7 @@ Keine vorhanden. Die Darstellung erfolgt über Variablen-Presentations.
 
 ### 6. Visualisierung
 
-Die Instanz bringt eine eigene Statuskachel mit: Online-Zustand mit Dauer, Verbindungsart, übergeordnetes Gerät (ab IP-Symcon 8.2 antippbar), IP und MAC. Mit den Optionen der inoffiziellen API zeigt sie zusätzlich den aktuellen Download und Upload und einen Schalter zum Blockieren. Blockieren braucht ein zweites Antippen. Die Statusvariablen können weiterhin direkt verwendet werden.
+Die Instanz bringt eine eigene Statuskachel mit: Online-Zustand mit Dauer, Verbindungsart, übergeordnetes Gerät (ab IP-Symcon 8.2 antippbar), IP und MAC. Mit den Optionen der inoffiziellen API zeigt sie zusätzlich den aktuellen Download und Upload und einen Schalter zum Blockieren. Blockieren braucht ein zweites Antippen. Werden die Variablen 'Aktivität Download' und 'Aktivität Upload' im Archiv geloggt, zeigt die Kachel, wenn Platz ist, unten einen kleinen Verlauf der letzten 6 Stunden. Die Statusvariablen können weiterhin direkt verwendet werden.
 
 ### 7. PHP-Befehlsreferenz
 

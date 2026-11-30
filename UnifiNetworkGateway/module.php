@@ -39,6 +39,9 @@ private const CONNECT_TIMEOUT = 5;
         $this->RegisterAttributeString( 'localToken', '' );
         // Network/VLAN settings of ports disabled by this module, per device MAC and port
         $this->RegisterAttributeString( 'PortBackup', '{}' );
+        // Official client ID -> MAC of every client seen connected, so that a client instance is
+        // still recognized in the configurator after the client went offline.
+        $this->RegisterAttributeString( 'ClientIdMac', '{}' );
         $this->RegisterPropertyInteger( 'TileTimer', 60 );
         $this->RegisterTimer( 'Update Tile', 0, "UNIFIGW_UpdateTile(\$_IPS['TARGET']);" );
         $this->SetVisualizationType(defined('INSTANCE_VISUALIZATION_TYPE_HTML') ? constant('INSTANCE_VISUALIZATION_TYPE_HTML') : 1);
@@ -920,6 +923,27 @@ return serialize($array);
             }
         }
         $this->SetBuffer( 'ClientMap', json_encode( [ 'time' => time(), 'map' => $map ] ) );
+        $this->rememberClientMacs( $clients );
+    }
+
+    private function rememberClientMacs( array $clients ): void
+    {
+        $known = json_decode( $this->ReadAttributeString( 'ClientIdMac' ), true );
+        $known = is_array( $known ) ? $known : [];
+        $before = $known;
+        foreach ( $clients as $client ) {
+            if ( isset( $client[ 'id' ], $client[ 'macAddress' ] ) ) {
+                $known[ (string) $client[ 'id' ] ] = strtolower( (string) $client[ 'macAddress' ] );
+            }
+        }
+        if ( $known !== $before ) {
+            $this->WriteAttributeString( 'ClientIdMac', json_encode( $known ) );
+        }
+    }
+
+    private function rememberClientMac( string $id, string $mac ): void
+    {
+        $this->rememberClientMacs( [ [ 'id' => $id, 'macAddress' => $mac ] ] );
     }
 
     /**
@@ -1078,12 +1102,18 @@ return serialize($array);
     private function getClientInstanceID( string $id, string $mac ): int
     {
         $mac = strtolower( $mac );
+        $knownMacs = json_decode( $this->ReadAttributeString( 'ClientIdMac' ), true ) ?: [];
         foreach ( IPS_GetInstanceListByModuleID( '{75E5E0AD-02F4-61E0-E1AF-57F66DAF7381}' ) as $instanceID ) {
             if ( IPS_GetInstance( $instanceID )[ 'ConnectionID' ] !== $this->InstanceID ) {
                 continue;
             }
             $configured = (string) IPS_GetProperty( $instanceID, 'ID' );
-            if ( ( $id !== '' && $configured === $id ) || ( $mac !== '' && ( $this->clientMacFromID( $configured ) === $mac || strtolower( UNIFICL_GetMacAddress( $instanceID ) ) === $mac ) ) ) {
+            if ( $id !== '' && $configured === $id ) {
+                return $instanceID;
+            }
+            if ( $mac !== '' && ( $this->clientMacFromID( $configured ) === $mac
+                || ( $knownMacs[ $configured ] ?? '' ) === $mac
+                || strtolower( UNIFICL_GetMacAddress( $instanceID ) ) === $mac ) ) {
                 return $instanceID;
             }
         }
@@ -1091,8 +1121,22 @@ return serialize($array);
     }
 
     /** Clients that are not connected (unofficial API) as configurator rows. */
-    private function getOfflineClientRows( array $connectedMacs ): array
+    private function getOfflineClientRows( array $connectedMacs, array $usedInstances ): array
     {
+        // Client instances with an official ID that is not among the connected clients: they
+        // belong to clients that are offline now and may be one of the rows below.
+        $unmatched = [];
+        foreach ( IPS_GetInstanceListByModuleID( '{75E5E0AD-02F4-61E0-E1AF-57F66DAF7381}' ) as $instanceID ) {
+            $configured = (string) IPS_GetProperty( $instanceID, 'ID' );
+            if ( IPS_GetInstance( $instanceID )[ 'ConnectionID' ] === $this->InstanceID && !in_array( $instanceID, $usedInstances, true ) && $this->clientMacFromID( $configured ) === '' ) {
+                $names = [ strtolower( IPS_GetName( $instanceID ) ) ];
+                $nameID = @IPS_GetObjectIDByIdent( 'ClientName', $instanceID );
+                if ( $nameID ) {
+                    $names[] = strtolower( (string) GetValue( $nameID ) );
+                }
+                $unmatched[ $instanceID ] = [ 'id' => $configured, 'names' => $names ];
+            }
+        }
         $rows = [];
         $clients = $this->privKnownClients();
         usort( $clients, fn ( $a, $b ) => strcasecmp( $a[ 'name' ], $b[ 'name' ] ) );
@@ -1101,12 +1145,25 @@ return serialize($array);
                 continue;
             }
             $id = self::CLIENT_MAC_PREFIX.$client[ 'mac' ];
+            $instanceID = $this->getClientInstanceID( '', $client[ 'mac' ] );
+            if ( $instanceID === 0 ) {
+                // Not seen connected since the update: the same name is the only hint left.
+                // Only a unique match counts; it is remembered for the next time.
+                // The official API names clients without an alias "hostname aa:bb" (end of the MAC).
+                $wanted = [ strtolower( $client[ 'name' ] ), strtolower( $client[ 'name' ].' '.substr( $client[ 'mac' ], -5 ) ) ];
+                $candidates = array_keys( array_filter( $unmatched, fn ( $u ) => array_intersect( $wanted, $u[ 'names' ] ) !== [] ) );
+                if ( count( $candidates ) === 1 ) {
+                    $instanceID = $candidates[ 0 ];
+                    $this->rememberClientMac( $unmatched[ $instanceID ][ 'id' ], $client[ 'mac' ] );
+                }
+            }
+            unset( $unmatched[ $instanceID ] );
             $rows[] = [
                 'Name' => $client[ 'name' ],
                 'Type' => 'Client-'.$this->Translate( 'offline' ),
                 'ID' => $id,
                 'IP' => $client[ 'ip' ],
-                'instanceID' => $this->getClientInstanceID( '', $client[ 'mac' ] ),
+                'instanceID' => $instanceID,
                 'create' => [ 'moduleID' => '{75E5E0AD-02F4-61E0-E1AF-57F66DAF7381}', 'configuration' => [ 'ID' => $id ], 'name' => $client[ 'name' ] ]
             ];
         }
@@ -1191,7 +1248,10 @@ return serialize($array);
                 }
             }
         // Clients that are not connected are only known to the unofficial API.
-        $value = array_merge( $value, $this->getOfflineClientRows( $connectedMacs ?? [] ) );
+        if ( isset( $clients ) && is_array( $clients ) ) {
+            $this->rememberClientMacs( $clients );
+        }
+        $value = array_merge( $value, $this->getOfflineClientRows( $connectedMacs ?? [], array_values( array_filter( array_column( $value, 'instanceID' ) ) ) ) );
         if ($this->networkVersionCheck()) {
             $JSONData = $this->getApiData( '/'.$siteID.'/wifi/broadcasts?limit=200' );
             if ( isset( $JSONData[ 'data' ] ) && is_array( $JSONData[ 'data' ] ) ) {

@@ -123,6 +123,15 @@
     .blk { display: flex; align-items: center; gap: .5em; font-size: .78em; color: var(--muted); }
     .narrow .blk span { display: none; }
     .act .kpi .v { font-size: 1.15em; }
+    /* Activity graph of a client (only if the activity is logged in the archive) */
+    .spark { margin-top: auto; flex: none; }
+    .spark svg { display: block; width: 100%; height: 34px; overflow: visible; }
+    .spark .dn { stroke: var(--accent-color); fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+    .spark .dna { fill: var(--accent-color); opacity: .14; }
+    .spark .upl { stroke: var(--warn); fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+    .spark .r { display: flex; justify-content: space-between; gap: .6em; font-size: .7em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+    .spark .r span { display: inline-flex; align-items: center; gap: 4px; }
+    .spark s { display: inline-block; width: 9px; height: 2px; text-decoration: none; }
 
     .devs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 1em; flex: none; }
     .dev { display: flex; align-items: center; gap: 6px; font-size: .82em; min-width: 0; line-height: 1.35; }
@@ -265,6 +274,27 @@
         return head(iconName, d.name, sub, d.online === false ? 'err' : 'ok') + body + foot;
     }
 
+    // Small line chart of the logged activity: download as area, upload as line.
+    function spark(h) {
+        const down = h.down || [], up = h.up || [];
+        const all = down.concat(up).filter((v) => v !== null);
+        if (all.length < 2) {
+            return '';
+        }
+        const max = Math.max(...all, 0.001), n = Math.max(down.length, up.length);
+        const x = (i) => (n > 1 ? i / (n - 1) * 100 : 0), y = (v) => 31 - v / max * 29;
+        const line = (list) => list.map((v, i) => (v === null ? '' : `${i === 0 || list[i - 1] === null ? 'M' : 'L'}${x(i).toFixed(2)} ${y(v).toFixed(2)}`)).join('');
+        const first = down.findIndex((v) => v !== null);
+        let last = down.length - 1;
+        while (last >= 0 && down[last] === null) {
+            last--;
+        }
+        const area = first >= 0 && last > first && !down.slice(first, last + 1).includes(null)
+            ? `<path class="dna" d="${line(down)}L${x(last).toFixed(2)} 31L${x(first).toFixed(2)} 31Z"/>` : '';
+        return `<div class="spark" data-p="4"><svg viewBox="0 0 100 32" preserveAspectRatio="none">${area}${down.length ? `<path class="dn" d="${line(down)}"/>` : ''}${up.length ? `<path class="upl" d="${line(up)}"/>` : ''}</svg>`
+            + `<div class="r"><span>${Number(h.hours)} h</span><span>${down.length ? `<s style="background:var(--accent-color)"></s>${E(T('Download'))}` : ''}</span><span>${up.length ? `<s style="background:var(--warn)"></s>${E(T('Upload'))}` : ''}</span><span>max ${rate(max)}</span></div></div>`;
+    }
+
     function renderClient(c) {
         const online = c.online !== false;
         const iconName = { WIRED: 'ethernet', WIRELESS: 'wifi', VPN: 'shield-halved', TELEPORT: 'shield-halved' }[c.type] || 'laptop';
@@ -287,7 +317,8 @@
                 [T('Connection'), online ? E(connection) : '–', 3],
                 [T('MAC'), E(c.mac), 5],
                 [T('Access'), online ? E(c.access === 'DEFAULT' ? T('Standard') : c.access) : '', 5]
-            ]);
+            ])
+            + (c.history ? spark(c.history) : '');
     }
 
     const securityLabels = {
