@@ -37,6 +37,54 @@ trait UnifiTile
         $this->UpdateVisualizationValue($json);
     }
 
+    /**
+     * Course of logged variables for the small graph of a tile: [ key => ident ]. Only variables
+     * that the user logs in the archive are used (the module never switches logging on). The
+     * values of the last 6 hours are averaged into 72 equal intervals; a value stays valid until
+     * the next one, because the archive only stores changes. null if nothing is logged.
+     */
+    private function TileHistory( array $idents ): ?array
+    {
+        $hours = 6;
+        $points = 72;
+        $archiveID = IPS_GetInstanceListByModuleID( '{43192F0B-135B-4CE7-A0A7-1475603F3060}' )[ 0 ] ?? 0;
+        if ( $archiveID === 0 ) {
+            return null;
+        }
+        $end = time();
+        $start = $end - $hours * 3600;
+        $step = ( $end - $start ) / $points;
+        $history = [ 'hours' => $hours ];
+        foreach ( $idents as $key => $ident ) {
+            $variableID = @$this->GetIDForIdent( $ident );
+            if ( !$variableID || !AC_GetLoggingStatus( $archiveID, $variableID ) ) {
+                continue;
+            }
+            // Newest first; values of the day before give the level at the beginning.
+            $values = array_reverse( AC_GetLoggedValues( $archiveID, $variableID, $start - 86400, $end, 0 ) );
+            $series = [];
+            $current = null;
+            $index = 0;
+            for ( $i = 0; $i < $points; $i++ ) {
+                $from = $start + $i * $step;
+                $to = $from + $step;
+                while ( $index < count( $values ) && $values[ $index ][ 'TimeStamp' ] < $from ) {
+                    $current = (float) $values[ $index++ ][ 'Value' ];
+                }
+                $sum = $current ?? 0.0;
+                $count = $current === null ? 0 : 1;
+                while ( $index < count( $values ) && $values[ $index ][ 'TimeStamp' ] < $to ) {
+                    $current = (float) $values[ $index++ ][ 'Value' ];
+                    $sum += $current;
+                    $count++;
+                }
+                $series[] = $count > 0 ? round( $sum / $count, 3 ) : null;
+            }
+            $history[ $key ] = $series;
+        }
+        return count( $history ) > 1 ? $history : null;
+    }
+
     private function TileReadState(): array
     {
         $state = json_decode($this->GetBuffer('TileState'), true);

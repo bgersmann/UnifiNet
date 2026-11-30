@@ -125,6 +125,7 @@
     .act .kpi .v { font-size: 1.15em; }
     /* Activity graph of a client (only if the activity is logged in the archive) */
     .spark { margin-top: auto; flex: none; }
+    .spark + .foot { margin-top: .35em; }
     .spark svg { display: block; width: 100%; height: 34px; overflow: visible; }
     .spark .dn { stroke: var(--accent-color); fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .spark .dna { fill: var(--accent-color); opacity: .14; }
@@ -271,11 +272,12 @@
             }
             body += load(d, 'data-p="4"');
         }
-        return head(iconName, d.name, sub, d.online === false ? 'err' : 'ok') + body + foot;
+        return head(iconName, d.name, sub, d.online === false ? 'err' : 'ok') + body + (d.history ? spark(d.history, 7) : '') + foot;
     }
 
     // Small line chart of the logged activity: download as area, upload as line.
-    function spark(h) {
+    // p: display priority; devices pass a higher number so the graph never pushes out other content.
+    function spark(h, p = 4) {
         const down = h.down || [], up = h.up || [];
         const all = down.concat(up).filter((v) => v !== null);
         if (all.length < 2) {
@@ -291,7 +293,7 @@
         }
         const area = first >= 0 && last > first && !down.slice(first, last + 1).includes(null)
             ? `<path class="dna" d="${line(down)}L${x(last).toFixed(2)} 31L${x(first).toFixed(2)} 31Z"/>` : '';
-        return `<div class="spark" data-p="4"><svg viewBox="0 0 100 32" preserveAspectRatio="none">${area}${down.length ? `<path class="dn" d="${line(down)}"/>` : ''}${up.length ? `<path class="upl" d="${line(up)}"/>` : ''}</svg>`
+        return `<div class="spark" data-p="${p}"><svg viewBox="0 0 100 32" preserveAspectRatio="none">${area}${down.length ? `<path class="dn" d="${line(down)}"/>` : ''}${up.length ? `<path class="upl" d="${line(up)}"/>` : ''}</svg>`
             + `<div class="r"><span>${Number(h.hours)} h</span><span>${down.length ? `<s style="background:var(--accent-color)"></s>${E(T('Download'))}` : ''}</span><span>${up.length ? `<s style="background:var(--warn)"></s>${E(T('Upload'))}` : ''}</span><span>max ${rate(max)}</span></div></div>`;
     }
 

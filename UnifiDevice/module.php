@@ -149,7 +149,8 @@ require_once __DIR__ . '/../libs/UnifiTile.php';
 						$JSONData=json_decode(unserialize($data),true);
 						if ( is_array( $JSONData ) && isset( $JSONData ) ) {
 							$this->SendDebug("UnifiGW", json_encode($JSONData), 0);
-							$this->TileUpdate( $this->TileStats( $JSONData ) );
+							// Uplink: RX = from the network to the device (down), TX = up.
+							$this->TileUpdate( $this->TileStats( $JSONData ) + [ 'history' => $this->TileHistory( [ 'down' => 'UplinkRX', 'up' => 'UplinkTX' ] ) ] );
 							$this->SetValue( 'UptimeSec', (( isset($JSONData[ 'uptimeSec' ]) ) ? $JSONData[ 'uptimeSec' ] : 0) );
 							$this->SetValue( 'UplinkTX', round( (( isset($JSONData[ 'uplink' ][ 'txRateBps' ]) ) ? $JSONData[ 'uplink' ][ 'txRateBps' ]/1000/1000 : 0),3 ) );
 							$this->SetValue( 'UplinkRX', round( (( isset($JSONData[ 'uplink' ][ 'rxRateBps' ]) ) ? $JSONData[ 'uplink' ][ 'rxRateBps' ]/1000/1000 : 0),3 ) );

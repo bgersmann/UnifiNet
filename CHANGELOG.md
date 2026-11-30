@@ -41,6 +41,7 @@ Die neuen Werte erscheinen auch in den Statuskacheln, sofern die Option in der I
 
 - **Client:** aktueller Download und Upload sowie ein Schalter zum Blockieren. Blockieren braucht ein zweites Antippen, weil es die Verbindung des Anzeigegeräts selbst trennen kann. Ein blockierter Client wird rot als „Blockiert“ angezeigt.
 - **Aktivitätsverlauf:** Werden die Aktivitäts-Variablen eines Clients im Archiv geloggt, zeigt seine Kachel, wenn Platz ist, unten einen kleinen Graphen der letzten 6 Stunden: Download als Fläche, Upload als Linie, dazu der Höchstwert.
+- **Uplink-Verlauf:** Bei Geräten zeigt die Kachel genauso den Verlauf von Uplink RX (Download) und TX (Upload), wenn beide Variablen geloggt werden. Der Graph erscheint nur, wenn nach allen anderen Inhalten noch Platz ist.
 - **Gerät:** Deaktivierte Ports erscheinen rot schraffiert mit eigenem Legendeneintrag. Die Port-Details zeigen zusätzlich den PoE-Modus. Ports werden in der Kachel bewusst nicht geschaltet, dafür gibt es die Variablen.
 
 ### Fehlerbehebungen

@@ -10,11 +10,6 @@ class UnifiClient extends IPSModuleStrict
 
     private const COLOR_GREEN = 1692672;
     private const COLOR_RED = 16077123;
-    /** Archive Control */
-    private const ARCHIVE_GUID = '{43192F0B-135B-4CE7-A0A7-1475603F3060}';
-    /** Activity graph of the tile: time span and number of points. */
-    private const HISTORY_HOURS = 6;
-    private const HISTORY_POINTS = 72;
     /** Failed requests in a row until the client is shown as offline. */
     private const FAIL_LIMIT = 3;
 
@@ -203,53 +198,10 @@ class UnifiClient extends IPSModuleStrict
 			}
 		}
 
-		/**
-		 * Course of the activity for the tile, only if the user logs the activity variables in
-		 * the archive. The logged values are averaged into HISTORY_POINTS equal intervals; a value
-		 * stays valid until the next one (the archive only stores changes).
-		 */
+		/** Course of the activity for the tile, see TileHistory(). */
 		private function ActivityHistory(): ?array
 		{
-			$archiveID = IPS_GetInstanceListByModuleID( self::ARCHIVE_GUID )[ 0 ] ?? 0;
-			if ( $archiveID === 0 ) {
-				return null;
-			}
-			$end = time();
-			$start = $end - self::HISTORY_HOURS * 3600;
-			$step = ( $end - $start ) / self::HISTORY_POINTS;
-			$history = [ 'hours' => self::HISTORY_HOURS ];
-			foreach ( [ 'down' => 'ActivityDown', 'up' => 'ActivityUp' ] as $key => $ident ) {
-				$variableID = @$this->GetIDForIdent( $ident );
-				if ( !$variableID || !AC_GetLoggingStatus( $archiveID, $variableID ) ) {
-					continue;
-				}
-				// Newest first; one value before the start gives the level at the beginning.
-				$values = array_reverse( AC_GetLoggedValues( $archiveID, $variableID, $start - 86400, $end, 0 ) );
-				$points = [];
-				$current = null;
-				$index = 0;
-				for ( $i = 0; $i < self::HISTORY_POINTS; $i++ ) {
-					$from = $start + $i * $step;
-					$to = $from + $step;
-					while ( $index < count( $values ) && $values[ $index ][ 'TimeStamp' ] < $from ) {
-						$current = (float) $values[ $index++ ][ 'Value' ];
-					}
-					$sum = 0.0;
-					$count = 0;
-					if ( $current !== null ) {
-						$sum = $current;
-						$count = 1;
-					}
-					while ( $index < count( $values ) && $values[ $index ][ 'TimeStamp' ] < $to ) {
-						$current = (float) $values[ $index++ ][ 'Value' ];
-						$sum += $current;
-						$count++;
-					}
-					$points[] = $count > 0 ? round( $sum / $count, 3 ) : null;
-				}
-				$history[ $key ] = $points;
-			}
-			return isset( $history[ 'down' ] ) || isset( $history[ 'up' ] ) ? $history : null;
+			return $this->TileHistory( [ 'down' => 'ActivityDown', 'up' => 'ActivityUp' ] );
 		}
 
 		/** MAC address of the client, known after the first successful request or from a "mac:" ID. */

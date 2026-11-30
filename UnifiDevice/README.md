@@ -94,7 +94,7 @@ Keine vorhanden. Die Darstellung erfolgt über Variablen-Presentations.
 
 ### 6. Visualisierung
 
-Die Instanz bringt eine eigene Statuskachel mit: Belegte Ports mit PoE, verbundene Clients, Funkbänder, CPU/RAM, Uplink, Laufzeit und Firmware-Update. Der Inhalt richtet sich nach dem Gerätetyp (Gateway, Switch, Access Point) und der Kachelgröße. Mit den Optionen der inoffiziellen API erscheinen deaktivierte Ports rot schraffiert, und die Port-Details zeigen den PoE-Modus. Geschaltet wird über die Variablen, nicht in der Kachel. Die Statusvariablen können weiterhin direkt verwendet werden.
+Die Instanz bringt eine eigene Statuskachel mit: Belegte Ports mit PoE, verbundene Clients, Funkbänder, CPU/RAM, Uplink, Laufzeit und Firmware-Update. Der Inhalt richtet sich nach dem Gerätetyp (Gateway, Switch, Access Point) und der Kachelgröße. Mit den Optionen der inoffiziellen API erscheinen deaktivierte Ports rot schraffiert, und die Port-Details zeigen den PoE-Modus. Geschaltet wird über die Variablen, nicht in der Kachel. Werden 'Uplink RX' und 'Uplink TX' im Archiv geloggt, zeigt die Kachel unten einen kleinen Verlauf der letzten 6 Stunden, sofern nach allen anderen Inhalten noch Platz ist (beim Switch meist erst in der großen Kachel). Die Statusvariablen können weiterhin direkt verwendet werden.
 
 ### 7. PHP-Befehlsreferenz
 
